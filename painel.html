@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cortes_GTA – Painel</title>
+<style>
+  :root {
+    --bg: #f6f5f8; --card: #fff; --text: #1c1b22; --muted: #6b6878; --line: #e4e2ea;
+    --accent: #fe2c55; --accent-dark: #d81b43; --ok: #11845b; --warn: #b45309; --err: #c62828;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--text); }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 24px; background: var(--card); border-bottom: 1px solid var(--line); }
+  header h1 { font-size: 18px; margin: 0; }
+  header nav { display: flex; align-items: center; gap: 12px; font-size: 14px; }
+  a { color: #0b57d0; }
+  button { font: inherit; cursor: pointer; border-radius: 8px; border: 1px solid var(--line); background: var(--card); padding: 8px 14px; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  button.primary:hover:not(:disabled) { background: var(--accent-dark); }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  main { max-width: 1100px; margin: 24px auto; padding: 0 20px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px; }
+  .aviso { padding: 12px 16px; border-radius: 10px; margin-bottom: 16px; font-size: 14px; line-height: 1.5; }
+  .aviso.err { background: #fdecec; color: var(--err); }
+  .aviso.warn { background: #fff4e5; color: var(--warn); }
+  .aviso.ok { background: #e7f6ef; color: var(--ok); }
+  .centro { text-align: center; padding: 48px 20px; }
+  .centro p { color: var(--muted); }
+  .grade { display: grid; grid-template-columns: 300px 1fr; gap: 20px; align-items: start; }
+  @media (max-width: 860px) { .grade { grid-template-columns: 1fr; } }
+  .lista h2, .editor h2 { font-size: 15px; margin: 0 0 12px; }
+  .corte { display: block; width: 100%; text-align: left; margin-bottom: 8px; padding: 10px 12px; }
+  .corte.ativo { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  .corte small { display: block; color: var(--muted); margin-top: 2px; }
+  .editor-corpo { display: grid; grid-template-columns: 240px 1fr; gap: 20px; }
+  @media (max-width: 600px) { .editor-corpo { grid-template-columns: 1fr; } }
+  video { width: 100%; aspect-ratio: 9 / 16; background: #000; border-radius: 10px; }
+  .conta { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; font-size: 14px; }
+  .conta img { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; }
+  label.campo { display: block; font-weight: 600; font-size: 14px; margin: 14px 0 6px; }
+  textarea, select { width: 100%; font: inherit; padding: 9px 10px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+  textarea { min-height: 90px; resize: vertical; }
+  .contador { font-size: 12px; color: var(--muted); text-align: right; }
+  .checks label { display: inline-flex; align-items: center; gap: 6px; margin-right: 16px; font-size: 14px; }
+  .checks label.desligado { color: #aaa; }
+  .interruptor { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-weight: 600; font-size: 14px; margin-top: 18px; }
+  .sub { font-size: 13px; color: var(--muted); margin: 4px 0 0; }
+  .divulgacao { margin-top: 10px; padding: 12px; border: 1px solid var(--line); border-radius: 8px; }
+  .divulgacao label { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; margin: 6px 0; }
+  .rotulo { font-size: 13px; color: var(--warn); margin-top: 6px; }
+  .declaracao { font-size: 13px; color: var(--muted); margin: 18px 0 10px; }
+  .acoes { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .nota { font-size: 12px; color: var(--muted); margin-top: 10px; }
+  .vazio { color: var(--muted); font-size: 14px; }
+  .escondido { display: none !important; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Cortes_GTA · <span data-t="titulo"></span></h1>
+  <nav>
+    <span id="usuario"></span>
+    <button id="btnSair" class="escondido" data-t="sair"></button>
+    <button id="btnIdioma" title="Language / Idioma">EN</button>
+  </nav>
+</header>
+
+<main>
+  <div id="msg"></div>
+
+  <!-- Servidor local desligado -->
+  <section id="telaOffline" class="card centro escondido">
+    <h2 data-t="offlineTitulo"></h2>
+    <p data-t="offlineTexto"></p>
+    <p><code>python scripts\painel.py</code></p>
+    <button id="btnTentar" data-t="tentar"></button>
+  </section>
+
+  <!-- Login -->
+  <section id="telaLogin" class="card centro escondido">
+    <h2 data-t="loginTitulo"></h2>
+    <p data-t="loginTexto"></p>
+    <button id="btnLogin" class="primary" data-t="entrar"></button>
+  </section>
+
+  <!-- Painel -->
+  <section id="telaPainel" class="grade escondido">
+    <div class="card lista">
+      <h2 data-t="fila"></h2>
+      <div id="listaCortes"></div>
+      <button id="btnAtualizar" data-t="atualizar" style="margin-top:8px"></button>
+    </div>
+
+    <div class="card editor">
+      <h2 data-t="postarTitulo"></h2>
+      <p id="semSelecao" class="vazio" data-t="selecione"></p>
+
+      <div id="editor" class="editor-corpo escondido">
+        <div>
+          <video id="previa" controls playsinline preload="metadata"></video>
+        </div>
+
+        <div>
+          <div class="conta">
+            <img id="criadorFoto" alt="">
+            <div><span data-t="postandoEm"></span> <strong id="criadorNome"></strong></div>
+          </div>
+          <div id="avisoDuracao" class="aviso err escondido"></div>
+
+          <label class="campo" for="titulo" data-t="legenda"></label>
+          <textarea id="titulo" maxlength="2200"></textarea>
+          <div class="contador"><span id="contador">0</span>/2200</div>
+
+          <label class="campo" for="privacidade" data-t="quemPodeVer"></label>
+          <select id="privacidade"></select>
+          <p id="avisoPrivado" class="sub escondido"></p>
+
+          <label class="campo" data-t="permitir"></label>
+          <div class="checks">
+            <label id="lblComentario"><input type="checkbox" id="chkComentario"> <span data-t="comentarios"></span></label>
+            <label id="lblDueto"><input type="checkbox" id="chkDueto"> <span data-t="dueto"></span></label>
+            <label id="lblCostura"><input type="checkbox" id="chkCostura"> <span data-t="costura"></span></label>
+          </div>
+
+          <div class="interruptor">
+            <span data-t="divulgar"></span>
+            <input type="checkbox" id="chkDivulgar" role="switch">
+          </div>
+          <p class="sub" data-t="divulgarSub"></p>
+          <div id="caixaDivulgacao" class="divulgacao escondido">
+            <label><input type="checkbox" id="chkMarcaPropria"> <span><strong data-t="suaMarca"></strong><br><span class="sub" data-t="suaMarcaSub"></span></span></label>
+            <label id="lblMarcaTerceiro"><input type="checkbox" id="chkMarcaTerceiro"> <span><strong data-t="conteudoMarca"></strong><br><span class="sub" data-t="conteudoMarcaSub"></span></span></label>
+            <p id="rotuloDivulgacao" class="rotulo escondido"></p>
+          </div>
+
+          <p class="declaracao" id="declaracao"></p>
+
+          <div class="acoes">
+            <span id="envolturaPublicar"><button id="btnPublicar" class="primary" data-t="publicar"></button></span>
+            <button id="btnRascunho" data-t="rascunho"></button>
+          </div>
+          <p class="nota" data-t="notaProcessamento"></p>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+const SERVIDOR = "http://127.0.0.1:8765";
+
+const TEXTOS = {
+  pt: {
+    titulo: "Painel de publicação", sair: "Sair do TikTok",
+    offlineTitulo: "O programa do painel não está aberto",
+    offlineTexto: "No seu PC, abra o PowerShell na pasta cortes-automacao, ative o ambiente e rode:",
+    tentar: "Tentar de novo",
+    loginTitulo: "Conecte sua conta do TikTok",
+    loginTexto: "Autorize o Cortes_GTA a publicar os cortes que você aprovar na sua própria conta.",
+    entrar: "Entrar com TikTok",
+    fila: "Cortes aguardando aprovação", atualizar: "Atualizar lista",
+    filaVazia: "Nenhum corte na pasta videos\\aprovacao.",
+    postarTitulo: "Publicar no TikTok", selecione: "Escolha um corte à esquerda para ver a prévia.",
+    postandoEm: "Publicando em", legenda: "Legenda",
+    quemPodeVer: "Quem pode ver este vídeo", escolha: "Selecione…",
+    permitir: "Permitir que os usuários", comentarios: "Comentem", dueto: "Façam dueto", costura: "Façam costura",
+    desativadoConta: "Desativado nas configurações da sua conta do TikTok",
+    divulgar: "Divulgar conteúdo comercial",
+    divulgarSub: "Ative se este vídeo promove você, uma marca, um produto ou um serviço.",
+    suaMarca: "Sua marca", suaMarcaSub: "Você está promovendo a si mesmo ou o seu negócio.",
+    conteudoMarca: "Conteúdo de marca", conteudoMarcaSub: "Você está promovendo outra marca ou um terceiro.",
+    rotuloPromo: "Seu vídeo será rotulado como \"Conteúdo promocional\".",
+    rotuloParceria: "Seu vídeo será rotulado como \"Parceria paga\".",
+    precisaIndicar: "Você precisa indicar se o seu conteúdo promove você, um terceiro ou ambos.",
+    marcaNaoPrivado: "A visibilidade de conteúdo de marca não pode ser privada.",
+    declPadrao: "Ao publicar, você concorda com a {musica} do TikTok.",
+    declMarca: "Ao publicar, você concorda com a {marca} e a {musica} do TikTok.",
+    musica: "Confirmação de Uso de Música", politicaMarca: "Política de Conteúdo de Marca",
+    publicar: "Publicar", rascunho: "Enviar como rascunho",
+    notaProcessamento: "Depois de publicar, o TikTok pode levar alguns minutos para processar o vídeo e ele aparecer no seu perfil.",
+    longo: "Este vídeo tem {d}s, acima do limite de {m}s da sua conta.",
+    publicando: "Enviando o vídeo para o TikTok…",
+    st_PROCESSING_UPLOAD: "O TikTok está recebendo o vídeo…",
+    st_PROCESSING_DOWNLOAD: "O TikTok está baixando o vídeo…",
+    st_SEND_TO_USER_INBOX: "Pronto! Abra o app do TikTok e confira a notificação na sua caixa de entrada para terminar a postagem.",
+    st_PUBLISH_COMPLETE: "Publicado! Pode levar alguns minutos para aparecer no seu perfil.",
+    st_FAILED: "O TikTok não conseguiu publicar: {r}",
+    loginOk: "Conta conectada.", erro: "Erro: {e}",
+    privOpcoes: { PUBLIC_TO_EVERYONE: "Todos", MUTUAL_FOLLOW_FRIENDS: "Amigos", FOLLOWER_OF_CREATOR: "Seguidores", SELF_ONLY: "Somente eu" },
+  },
+  en: {
+    titulo: "Publishing panel", sair: "Log out of TikTok",
+    offlineTitulo: "The panel program is not running",
+    offlineTexto: "On your PC, open PowerShell in the cortes-automacao folder, activate the environment and run:",
+    tentar: "Try again",
+    loginTitulo: "Connect your TikTok account",
+    loginTexto: "Authorize Cortes_GTA to post the clips you approve to your own account.",
+    entrar: "Continue with TikTok",
+    fila: "Clips waiting for approval", atualizar: "Refresh list",
+    filaVazia: "No clips in the videos\\aprovacao folder.",
+    postarTitulo: "Post to TikTok", selecione: "Pick a clip on the left to preview it.",
+    postandoEm: "Posting to", legenda: "Caption",
+    quemPodeVer: "Who can view this video", escolha: "Select…",
+    permitir: "Allow users to", comentarios: "Comment", dueto: "Duet", costura: "Stitch",
+    desativadoConta: "Turned off in your TikTok account settings",
+    divulgar: "Disclose video content",
+    divulgarSub: "Turn on to disclose that this video promotes goods or services in exchange for something of value.",
+    suaMarca: "Your brand", suaMarcaSub: "You are promoting yourself or your own business.",
+    conteudoMarca: "Branded content", conteudoMarcaSub: "You are promoting another brand or a third party.",
+    rotuloPromo: "Your video will be labeled as 'Promotional content'.",
+    rotuloParceria: "Your video will be labeled as 'Paid partnership'.",
+    precisaIndicar: "You need to indicate if your content promotes yourself, a third party, or both.",
+    marcaNaoPrivado: "Branded content visibility cannot be set to private.",
+    declPadrao: "By posting, you agree to TikTok's {musica}.",
+    declMarca: "By posting, you agree to TikTok's {marca} and {musica}.",
+    musica: "Music Usage Confirmation", politicaMarca: "Branded Content Policy",
+    publicar: "Post", rascunho: "Send as draft",
+    notaProcessamento: "After you post, it may take a few minutes for TikTok to process the video and for it to appear on your profile.",
+    longo: "This video is {d}s long, above your account's {m}s limit.",
+    publicando: "Uploading the video to TikTok…",
+    st_PROCESSING_UPLOAD: "TikTok is receiving the video…",
+    st_PROCESSING_DOWNLOAD: "TikTok is downloading the video…",
+    st_SEND_TO_USER_INBOX: "Done! Open the TikTok app and check your inbox notification to finish posting.",
+    st_PUBLISH_COMPLETE: "Posted! It may take a few minutes to appear on your profile.",
+    st_FAILED: "TikTok could not post it: {r}",
+    loginOk: "Account connected.", erro: "Error: {e}",
+    privOpcoes: { PUBLIC_TO_EVERYONE: "Everyone", MUTUAL_FOLLOW_FRIENDS: "Friends", FOLLOWER_OF_CREATOR: "Followers", SELF_ONLY: "Only me" },
+  },
+};
+
+const LINK_MUSICA = "https://www.tiktok.com/legal/page/global/music-usage-confirmation/en";
+const LINK_MARCA = "https://www.tiktok.com/legal/page/global/bc-policy/en";
+
+let idioma = "pt";
+try { idioma = localStorage.getItem("idioma") || "pt"; } catch (e) {}
+let criador = null;
+let cortes = [];
+let selecionado = null;
+let ocupado = false;
+
+const $ = (id) => document.getElementById(id);
+const t = (chave, vars = {}) => (TEXTOS[idioma][chave] || chave).replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? "");
+
+function escapar(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+function aplicarIdioma() {
+  document.documentElement.lang = idioma === "pt" ? "pt-BR" : "en";
+  document.querySelectorAll("[data-t]").forEach((el) => { el.textContent = t(el.dataset.t); });
+  $("btnIdioma").textContent = idioma === "pt" ? "EN" : "PT";
+  if (criador) montarPrivacidade();
+  desenharLista();
+  atualizarFormulario();
+}
+
+function mostrar(tela) {
+  ["telaOffline", "telaLogin", "telaPainel"].forEach((id) => $(id).classList.toggle("escondido", id !== tela));
+}
+
+function mensagem(texto, tipo = "ok") {
+  $("msg").innerHTML = texto ? `<div class="aviso ${tipo}">${escapar(texto)}</div>` : "";
+}
+
+async function api(caminho, opcoes = {}) {
+  const resp = await fetch(SERVIDOR + caminho, {
+    ...opcoes,
+    headers: { "Content-Type": "application/json", ...(opcoes.headers || {}) },
+  });
+  const dados = await resp.json().catch(() => ({}));
+  if (!resp.ok) throw new Error(dados.erro || resp.statusText);
+  return dados;
+}
+
+// ------------------------------------------------------------ início
+async function iniciar() {
+  aplicarIdioma();
+  try {
+    await api("/api/ping");
+  } catch (e) {
+    mostrar("telaOffline");
+    return;
+  }
+
+  const params = new URLSearchParams(location.search);
+  if (params.get("error")) {
+    mensagem(t("erro", { e: params.get("error_description") || params.get("error") }), "err");
+    history.replaceState(null, "", location.pathname);
+  } else if (params.get("code")) {
+    try {
+      await api("/api/login", { method: "POST", body: JSON.stringify({ code: params.get("code"), state: params.get("state") }) });
+      mensagem(t("loginOk"));
+    } catch (e) {
+      mensagem(t("erro", { e: e.message }), "err");
+    }
+    history.replaceState(null, "", location.pathname);
+  }
+
+  const status = await api("/api/status").catch(() => ({ conectado: false }));
+  if (!status.conectado) {
+    $("usuario").textContent = "";
+    $("btnSair").classList.add("escondido");
+    mostrar("telaLogin");
+    return;
+  }
+  $("usuario").textContent = status.usuario?.display_name || "";
+  $("btnSair").classList.remove("escondido");
+  mostrar("telaPainel");
+  await carregarCortes();
+}
+
+async function carregarCortes() {
+  try {
+    const dados = await api("/api/cortes");
+    cortes = dados.cortes || [];
+  } catch (e) {
+    mensagem(t("erro", { e: e.message }), "err");
+    cortes = [];
+  }
+  if (selecionado && !cortes.find((c) => c.nome === selecionado.nome)) fecharEditor();
+  desenharLista();
+}
+
+function desenharLista() {
+  const caixa = $("listaCortes");
+  if (!cortes.length) {
+    caixa.innerHTML = `<p class="vazio">${escapar(t("filaVazia"))}</p>`;
+    return;
+  }
+  caixa.innerHTML = cortes.map((c) => `
+    <button class="corte ${selecionado?.nome === c.nome ? "ativo" : ""}" data-nome="${escapar(c.nome)}">
+      ${escapar(c.titulo)}
+      <small>${c.duracao ?? "?"}s · ${c.tamanho_mb} MB</small>
+    </button>`).join("");
+  caixa.querySelectorAll(".corte").forEach((b) => b.addEventListener("click", () => abrirCorte(b.dataset.nome)));
+}
+
+function fecharEditor() {
+  selecionado = null;
+  $("editor").classList.add("escondido");
+  $("semSelecao").classList.remove("escondido");
+  $("previa").removeAttribute("src");
+}
+
+// ------------------------------------------------------------ editor
+async function abrirCorte(nome) {
+  selecionado = cortes.find((c) => c.nome === nome);
+  if (!selecionado) return;
+  mensagem("");
+  desenharLista();
+  try {
+    // A página de postagem busca os dados do criador toda vez que é aberta.
+    criador = await api("/api/criador");
+  } catch (e) {
+    mensagem(t("erro", { e: e.message }), "err");
+    return;
+  }
+  $("criadorFoto").src = criador.creator_avatar_url || "";
+  $("criadorFoto").classList.toggle("escondido", !criador.creator_avatar_url);
+  $("criadorNome").textContent = criador.creator_nickname || criador.creator_username || "";
+  $("previa").src = `${SERVIDOR}/api/video/${encodeURIComponent(nome)}`;
+  $("titulo").value = selecionado.titulo;
+  $("contador").textContent = $("titulo").value.length;
+
+  // Nada vem marcado: o usuário escolhe tudo manualmente.
+  ["chkComentario", "chkDueto", "chkCostura", "chkDivulgar", "chkMarcaPropria", "chkMarcaTerceiro"].forEach((id) => { $(id).checked = false; });
+  marcarDesativado("chkComentario", "lblComentario", criador.comment_disabled);
+  marcarDesativado("chkDueto", "lblDueto", criador.duet_disabled);
+  marcarDesativado("chkCostura", "lblCostura", criador.stitch_disabled);
+
+  montarPrivacidade(true);
+  $("semSelecao").classList.add("escondido");
+  $("editor").classList.remove("escondido");
+  atualizarFormulario();
+}
+
+function marcarDesativado(idChk, idLbl, desativado) {
+  $(idChk).disabled = !!desativado;
+  $(idLbl).classList.toggle("desligado", !!desativado);
+  $(idLbl).title = desativado ? t("desativadoConta") : "";
+}
+
+function montarPrivacidade(limpar = false) {
+  const sel = $("privacidade");
+  const atual = limpar ? "" : sel.value;
+  const opcoes = criador?.privacy_level_options || [];
+  sel.innerHTML = `<option value="" disabled>${escapar(t("escolha"))}</option>` +
+    opcoes.map((o) => `<option value="${o}">${escapar(TEXTOS[idioma].privOpcoes[o] || o)}</option>`).join("");
+  sel.value = opcoes.includes(atual) ? atual : "";
+  atualizarFormulario();
+}
+
+function atualizarFormulario() {
+  if (!selecionado || !criador) return;
+  const privacidade = $("privacidade").value;
+  const divulgar = $("chkDivulgar").checked;
+  const propria = $("chkMarcaPropria").checked;
+  const terceiro = $("chkMarcaTerceiro").checked;
+
+  $("caixaDivulgacao").classList.toggle("escondido", !divulgar);
+  if (!divulgar) { $("chkMarcaPropria").checked = false; $("chkMarcaTerceiro").checked = false; }
+
+  // Conteúdo de marca não pode ser "Somente eu".
+  const opcaoPrivada = $("privacidade").querySelector('option[value="SELF_ONLY"]');
+  if (opcaoPrivada) {
+    opcaoPrivada.disabled = divulgar && terceiro;
+    opcaoPrivada.title = opcaoPrivada.disabled ? t("marcaNaoPrivado") : "";
+  }
+  const privadoEscolhido = privacidade === "SELF_ONLY";
+  $("chkMarcaTerceiro").disabled = privadoEscolhido;
+  $("lblMarcaTerceiro").title = privadoEscolhido ? t("marcaNaoPrivado") : "";
+  $("avisoPrivado").textContent = (privadoEscolhido && divulgar) || (divulgar && terceiro) ? t("marcaNaoPrivado") : "";
+  $("avisoPrivado").classList.toggle("escondido", !$("avisoPrivado").textContent);
+
+  // Rótulo que o vídeo vai receber.
+  const rotulo = $("rotuloDivulgacao");
+  if (divulgar && terceiro) rotulo.textContent = t("rotuloParceria");
+  else if (divulgar && propria) rotulo.textContent = t("rotuloPromo");
+  else rotulo.textContent = "";
+  rotulo.classList.toggle("escondido", !rotulo.textContent);
+
+  // Declaração exigida antes do botão de publicar.
+  const linkMusica = `<a href="${LINK_MUSICA}" target="_blank" rel="noopener">${escapar(t("musica"))}</a>`;
+  const linkMarca = `<a href="${LINK_MARCA}" target="_blank" rel="noopener">${escapar(t("politicaMarca"))}</a>`;
+  $("declaracao").innerHTML = divulgar && terceiro
+    ? escapar(t("declMarca", { marca: "{marca}", musica: "{musica}" })).replace("{marca}", linkMarca).replace("{musica}", linkMusica)
+    : escapar(t("declPadrao", { musica: "{musica}" })).replace("{musica}", linkMusica);
+
+  // Duração máxima da conta.
+  const max = criador.max_video_post_duration_sec;
+  const longo = max && selecionado.duracao && selecionado.duracao > max;
+  $("avisoDuracao").textContent = longo ? t("longo", { d: selecionado.duracao, m: max }) : "";
+  $("avisoDuracao").classList.toggle("escondido", !longo);
+
+  const faltaDivulgacao = divulgar && !propria && !terceiro;
+  $("btnPublicar").disabled = ocupado || !privacidade || faltaDivulgacao || longo;
+  $("envolturaPublicar").title = faltaDivulgacao ? t("precisaIndicar") : "";
+  $("btnRascunho").disabled = ocupado || longo;
+}
+
+// ------------------------------------------------------------ envio
+async function enviar(modo) {
+  if (!selecionado || ocupado) return;
+  ocupado = true;
+  atualizarFormulario();
+  mensagem(t("publicando"), "warn");
+  try {
+    let dados;
+    if (modo === "publicar") {
+      const divulgar = $("chkDivulgar").checked;
+      dados = await api("/api/publicar", {
+        method: "POST",
+        body: JSON.stringify({
+          nome: selecionado.nome,
+          consentimento: true, // o usuário clicou em Publicar depois de ver a declaração
+          title: $("titulo").value,
+          privacy_level: $("privacidade").value,
+          allow_comment: $("chkComentario").checked && !$("chkComentario").disabled,
+          allow_duet: $("chkDueto").checked && !$("chkDueto").disabled,
+          allow_stitch: $("chkCostura").checked && !$("chkCostura").disabled,
+          disclosure_on: divulgar,
+          brand_organic_toggle: divulgar && $("chkMarcaPropria").checked,
+          brand_content_toggle: divulgar && $("chkMarcaTerceiro").checked,
+        }),
+      });
+    } else {
+      dados = await api("/api/rascunho", { method: "POST", body: JSON.stringify({ nome: selecionado.nome }) });
+    }
+    fecharEditor();
+    await carregarCortes();
+    acompanhar(dados.publish_id);
+  } catch (e) {
+    mensagem(t("erro", { e: e.message }), "err");
+  } finally {
+    ocupado = false;
+    atualizarFormulario();
+  }
+}
+
+async function acompanhar(publishId, tentativas = 0) {
+  try {
+    const st = await api(`/api/publicacao?id=${encodeURIComponent(publishId)}`);
+    const s = st.status;
+    if (s === "FAILED") return mensagem(t("st_FAILED", { r: st.fail_reason || "?" }), "err");
+    if (s === "PUBLISH_COMPLETE" || s === "SEND_TO_USER_INBOX") return mensagem(t("st_" + s), "ok");
+    mensagem(TEXTOS[idioma]["st_" + s] || t("publicando"), "warn");
+  } catch (e) {
+    mensagem(t("erro", { e: e.message }), "err");
+  }
+  if (tentativas < 60) setTimeout(() => acompanhar(publishId, tentativas + 1), 5000);
+}
+
+// ------------------------------------------------------------ eventos
+$("btnIdioma").addEventListener("click", () => {
+  idioma = idioma === "pt" ? "en" : "pt";
+  try { localStorage.setItem("idioma", idioma); } catch (e) {}
+  aplicarIdioma();
+});
+$("btnTentar").addEventListener("click", iniciar);
+$("btnLogin").addEventListener("click", async () => {
+  try {
+    const { url } = await api("/api/login-url");
+    location.href = url;
+  } catch (e) {
+    mensagem(t("erro", { e: e.message }), "err");
+  }
+});
+$("btnSair").addEventListener("click", async () => {
+  await api("/api/sair", { method: "POST" }).catch(() => {});
+  location.reload();
+});
+$("btnAtualizar").addEventListener("click", carregarCortes);
+$("titulo").addEventListener("input", () => { $("contador").textContent = $("titulo").value.length; });
+["privacidade", "chkDivulgar", "chkMarcaPropria", "chkMarcaTerceiro"].forEach((id) => $(id).addEventListener("change", atualizarFormulario));
+$("btnPublicar").addEventListener("click", () => enviar("publicar"));
+$("btnRascunho").addEventListener("click", () => enviar("rascunho"));
+
+iniciar();
+</script>
+</body>
+</html>
